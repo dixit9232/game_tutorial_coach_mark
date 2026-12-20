@@ -205,10 +205,9 @@ For the smallest example, run `flutter run -t lib/basic.dart` from the example d
 
 ## Support the project
 
-<!-- Activate the badge below by wrapping it in a link to the maintainer’s verified Buy Me a Coffee profile. -->
-![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/dixitpambhf)
 
-The donation link is pending. You can still support development by sharing the package with another Flutter game developer.
+You can also support development by sharing the package with another Flutter game developer.
 
 If this package helped you teach a game mechanic, [star the repository](https://github.com/dixit9232/game_tutorial_coach_mark) or [share feedback](https://github.com/dixit9232/game_tutorial_coach_mark/issues). A short recording of a tricky interaction helps reproduce it.
 

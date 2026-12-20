@@ -1,3 +1,7 @@
+## 0.2.1
+
+* Add the Buy Me a Coffee link to the package support section.
+
 ## 0.2.0
 
 * Add GameTutorialGraphics with global and per-step builders for spotlight artwork, pointer sprites, tooltip cards, progress, buttons and completion.
