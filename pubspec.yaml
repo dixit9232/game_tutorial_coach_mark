@@ -1,6 +1,6 @@
 name: game_tutorial_coach_mark
 description: Interactive Flutter game tutorials with path-shaped spotlights, animated gestures, moving targets and game-controlled progression.
-version: 0.1.0
+version: 0.2.0
 homepage: https://github.com/dixit9232/game_tutorial_coach_mark#readme
 repository: https://github.com/dixit9232/game_tutorial_coach_mark
 issue_tracker: https://github.com/dixit9232/game_tutorial_coach_mark/issues
@@ -31,3 +31,5 @@ screenshots:
     path: doc/images/quest2.png
   - description: Star Catch tracking a moving CustomPainter path
     path: doc/images/quest3.png
+  - description: Crystal kit with custom pointer artwork, gem progress and a framed spotlight
+    path: doc/images/crystal-kit.png

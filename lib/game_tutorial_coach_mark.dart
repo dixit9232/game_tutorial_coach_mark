@@ -5,6 +5,7 @@ export 'src/controller/game_tutorial_controller.dart';
 export 'src/models/game_tutorial_config.dart';
 export 'src/models/game_tutorial_gesture.dart';
 export 'src/models/game_tutorial_step.dart';
+export 'src/models/game_tutorial_graphics.dart';
 export 'src/models/game_tutorial_target.dart';
 export 'src/overlay/game_tutorial_host.dart';
 export 'src/animations/hand_pointer.dart';

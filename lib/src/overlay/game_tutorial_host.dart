@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 
 import '../controller/game_tutorial_controller.dart';
+import '../models/game_tutorial_graphics.dart';
 import '../models/game_tutorial_config.dart';
 import '../theme/game_tutorial_theme.dart';
 import '../targets/target_geometry.dart';
@@ -186,12 +187,8 @@ class _OverlayState extends State<_Overlay> with TickerProviderStateMixin {
           _size = size;
           _schedule();
         }
-        final panel = TutorialTooltip(
-          controller: c,
-          theme: theme,
-          reduced: _reduced,
-        );
-        return Stack(
+        final graphics = c.graphics;
+        final standard = Stack(
           fit: StackFit.expand,
           children: [
             if (config.backgroundBlur > 0)
@@ -207,46 +204,87 @@ class _OverlayState extends State<_Overlay> with TickerProviderStateMixin {
                   ),
                 ),
               ),
+
+            CustomPaint(
+              painter: GameTutorialSpotlightPainter(
+                _geometry,
+                config,
+                theme,
+                _pulse,
+              ),
+            ),
+          ],
+        );
+        final custom = graphics.spotlightBuilder;
+        final art = !_ready
+            ? const SizedBox.shrink()
+            : custom == null
+            ? standard
+            : custom(
+                context,
+                GameTutorialSpotlight(
+                  size: size,
+                  paths: _geometry.paths,
+                  pulse: _pulse.view,
+                  reducedMotion: _reduced,
+                ),
+                standard,
+              );
+        final panel = TutorialTooltip(
+          controller: c,
+          theme: theme,
+          reduced: _reduced,
+        );
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            ExcludeFocus(
+              child: IgnorePointer(
+                child: ExcludeSemantics(
+                  child: transition(RepaintBoundary(child: art)),
+                ),
+              ),
+            ),
             Listener(
               behavior: HitTestBehavior.translucent,
               onPointerDown: (e) => _observer.down(e, _allowed),
               onPointerMove: _observer.move,
               onPointerCancel: _observer.cancel,
               onPointerUp: (e) => _observer.up(e, _geometry, _allowed),
-              child: transition(
-                RepaintBoundary(
-                  child: CustomPaint(
-                    painter: GameTutorialSpotlightPainter(
-                      _geometry,
-                      _allowed,
-                      config,
-                      theme,
-                      _pulse,
-                    ),
-                  ),
-                ),
-              ),
+              child: CustomPaint(painter: InputMask(_allowed)),
             ),
             if (!_reduced &&
                 gesture != null &&
                 (step.showPointer ?? config.enableHandPointer) &&
                 (rects.isNotEmpty || step.target == null))
-              IgnorePointer(
-                child: RepaintBoundary(
-                  child: GameTutorialGesturePointer(
-                    gesture: gesture,
-                    targetBounds: rects.isEmpty
-                        ? Offset.zero & size
-                        : rects.first,
-                    destination: rects.length > 1 ? rects.last.center : null,
-                    theme: theme,
-                    onPress: c.callbacks.onDemonstrationPress,
+              ExcludeFocus(
+                child: ExcludeSemantics(
+                  child: IgnorePointer(
+                    child: RepaintBoundary(
+                      child: GameTutorialGesturePointer(
+                        gesture: gesture,
+                        graphics: graphics,
+                        targetBounds: rects.isEmpty
+                            ? Offset.zero & size
+                            : rects.first,
+                        destination: rects.length > 1
+                            ? rects.last.center
+                            : null,
+                        theme: theme,
+                        onPress: c.callbacks.onDemonstrationPress,
+                      ),
+                    ),
                   ),
                 ),
               ),
             if (_ready)
               CustomSingleChildLayout(
-                delegate: TooltipLayout(_geometry.bounds, padding, step),
+                delegate: TooltipLayout(
+                  _geometry.bounds,
+                  padding,
+                  step,
+                  theme.tooltipMaxWidth,
+                ),
                 child: SingleChildScrollView(
                   child: _reduced
                       ? panel

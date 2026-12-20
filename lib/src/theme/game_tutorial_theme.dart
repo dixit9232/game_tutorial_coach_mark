@@ -17,6 +17,9 @@ class GameTutorialTheme {
   final List<BoxShadow> shadows;
   final double glowRadius;
 
+  /// Width cap for both built-in and custom instructions, in logical pixels.
+  final double tooltipMaxWidth;
+
   const GameTutorialTheme({
     this.pointer,
     this.pointerSize = 64,
@@ -31,6 +34,7 @@ class GameTutorialTheme {
       BoxShadow(color: Color(0x44000000), blurRadius: 18, offset: Offset(0, 6)),
     ],
     this.glowRadius = 6,
+    this.tooltipMaxWidth = 380,
 
     this.primaryColor = const Color(0xFFFFB800),
     this.accentColor = const Color(0xFF4CC9F0),
@@ -44,6 +48,7 @@ class GameTutorialTheme {
     this.tooltipPadding = const EdgeInsets.all(18),
   }) : assert(pointerOpacity >= 0 && pointerOpacity <= 1),
        assert(pointerSize > 0),
+       assert(tooltipMaxWidth > 0),
        assert(borderWidth >= 0),
        assert(glowRadius >= 0),
        assert(buttonRadius >= 0),

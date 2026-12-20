@@ -1,3 +1,9 @@
+## 0.2.0
+
+* Add GameTutorialGraphics with global and per-step builders for spotlight artwork, pointer sprites, tooltip cards, progress, buttons and completion.
+* Separate input filtering from custom painting. Expose copied target paths, a configurable pointer anchor, independent gesture effects and a tooltip width limit.
+* Add a Crystal kit example using app-supplied images and a custom painter.
+
 ## 0.1.0
 
 * Resolve screen, widget, moving and custom targets into shared paths for hit testing and painting.

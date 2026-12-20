@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../models/game_tutorial_graphics.dart';
 import '../models/game_tutorial_step.dart';
 import '../models/game_tutorial_config.dart';
 import '../models/game_tutorial_gesture.dart';
@@ -88,8 +89,14 @@ class GameTutorialController extends ChangeNotifier {
   bool get isActive => _active;
   bool get isPaused => _paused;
   bool _dismissed = false;
+
+  /// Current step artwork with controller defaults applied.
+  GameTutorialGraphics get graphics =>
+      config.graphics.merge(currentStep.graphics);
   bool get showsCompletion =>
-      _finished && !_dismissed && config.completionTitle != null;
+      _finished &&
+      !_dismissed &&
+      (config.completionTitle != null || graphics.completionBuilder != null);
 
   /// Dismiss the success panel while retaining the finished state.
   void closeCompletion() {

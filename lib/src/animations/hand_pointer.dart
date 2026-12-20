@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import '../models/game_tutorial_graphics.dart';
 import '../models/game_tutorial_gesture.dart';
 import '../theme/game_tutorial_theme.dart';
 
@@ -12,11 +13,15 @@ class GameTutorialGesturePointer extends StatefulWidget {
     required this.gesture,
     required this.targetBounds,
     this.destination,
+    this.graphics = const GameTutorialGraphics(),
     this.onPress,
     this.theme = GameTutorialTheme.classic,
   });
   final GameTutorialGesture gesture;
   final Rect targetBounds;
+
+  /// Optional custom sprite and effects.
+  final GameTutorialGraphics graphics;
   final Offset? destination;
   final VoidCallback? onPress;
   final GameTutorialTheme theme;
@@ -79,39 +84,50 @@ class _PointerState extends State<GameTutorialGesturePointer>
         ? g.to ?? widget.destination ?? start
         : start;
     final size = theme.pointerSize;
+    final graphics = widget.graphics;
+    if (g.builder != null) {
+      return AnimatedBuilder(
+        animation: _clock,
+        builder: (ctx, _) => g.builder!(ctx, _clock.view),
+      );
+    }
     return AnimatedBuilder(
       animation: _clock,
       child: SizedBox.square(
         dimension: size,
         child:
-            theme.pointer ?? CustomPaint(painter: _Glove(theme.pointerColor)),
+            graphics.pointerBuilder?.call(context, _clock.view) ??
+            theme.pointer ??
+            CustomPaint(painter: _Glove(theme.pointerColor)),
       ),
       builder: (context, child) {
-        if (g.builder != null) return g.builder!(context, _clock);
         final t = _clock.value;
         double phase(double a, double b) =>
             Curves.easeInOut.transform(((t - a) / (b - a)).clamp(0.0, 1.0));
         final release = g.type == 'tap' ? 0.37 : 0.79;
         final press = phase(.06, .2) - phase(release, release + .12);
         final point = Offset.lerp(start, end, phase(.24, .77))!;
-        final anchor = theme.pointer == null
-            ? const Alignment(-.25, -.875)
-            : Alignment.center;
+        final anchor =
+            graphics.pointerAnchor ??
+            (graphics.pointerBuilder == null && theme.pointer == null
+                ? const Alignment(-.25, -.875)
+                : Alignment.center);
         final tip = anchor.alongSize(Size.square(size));
         return Opacity(
           opacity: theme.pointerOpacity * phase(0, .1) * (1 - phase(.87, 1)),
           child: Stack(
             fit: StackFit.expand,
             children: [
-              CustomPaint(
-                painter: _Trace(
-                  start,
-                  point,
-                  g,
-                  phase(.2, release),
-                  theme.accentColor,
+              if (graphics.showGestureEffects ?? true)
+                CustomPaint(
+                  painter: _Trace(
+                    start,
+                    point,
+                    g,
+                    phase(.2, release),
+                    theme.accentColor,
+                  ),
                 ),
-              ),
               Positioned(
                 left: point.dx - tip.dx,
                 top: point.dy - tip.dy + 10 * (1 - press),

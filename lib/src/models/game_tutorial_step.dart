@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import 'game_tutorial_graphics.dart';
+
 import '../theme/game_tutorial_theme.dart';
 import 'game_tutorial_target.dart';
 import 'game_tutorial_gesture.dart';
@@ -34,6 +36,9 @@ class GameTutorialStepState {
 
 /// An immutable instruction. Keep the id unique and stable within a tutorial.
 class GameTutorialStep {
+  /// Visual overrides for this step.
+  final GameTutorialGraphics? graphics;
+
   /// Only demonstration mode shows a forward button by default.
   final GameTutorialInteraction interaction;
 
@@ -71,6 +76,7 @@ class GameTutorialStep {
   final Duration? transitionDuration;
 
   const GameTutorialStep({
+    this.graphics,
     this.interaction = GameTutorialInteraction.demonstration,
     this.expectedGesture,
     this.inputPolicy,

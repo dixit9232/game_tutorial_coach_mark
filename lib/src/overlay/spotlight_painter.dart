@@ -14,22 +14,32 @@ class OutsideClip extends CustomClipper<Path> {
 }
 
 /// Flutter hit-tests a pointer once, so an admitted drag can leave its source.
+class InputMask extends CustomPainter {
+  InputMask(this.allowed);
+  final ResolvedTargetGeometry allowed;
+  @override
+  bool hitTest(Offset position) => !allowed.contains(position);
+  @override
+  void paint(Canvas canvas, Size size) {}
+  @override
+  bool shouldRepaint(InputMask oldDelegate) => false;
+}
+
 class GameTutorialSpotlightPainter extends CustomPainter {
   GameTutorialSpotlightPainter(
     this.geometry,
-    this.allowed,
+
     this.config,
     this.theme,
     this.pulse,
   ) : super(repaint: pulse);
-  final ResolvedTargetGeometry geometry, allowed;
+  final ResolvedTargetGeometry geometry;
   final GameTutorialConfig config;
   final GameTutorialTheme theme;
   final Animation<double> pulse;
   Size? _size;
   Path? _mask;
-  @override
-  bool hitTest(Offset position) => !allowed.contains(position);
+
   @override
   void paint(Canvas canvas, Size size) {
     if (_size != size) {

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:game_tutorial_coach_mark/game_tutorial_coach_mark.dart';
 
 import 'art.dart';
+import 'crystal_kit.dart';
 
 void main() => runApp(const GameTutorialExample());
 
@@ -25,7 +26,7 @@ class Arcade extends StatefulWidget {
 
 class _ArcadeState extends State<Arcade> {
   int game = 0, round = 0;
-  bool custom = false, still = false;
+  bool custom = false, still = false, crystal = false;
   static const names = ['Water Sort', 'Gem Match', 'Crown Drop', 'Star Catch'];
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -72,6 +73,10 @@ class _ArcadeState extends State<Arcade> {
                       setState(() {
                         if (v == 'style') {
                           custom = !custom;
+                          crystal = false;
+                        } else if (v == "crystal") {
+                          crystal = !crystal;
+                          custom = false;
                         } else {
                           still = !still;
                         }
@@ -82,6 +87,11 @@ class _ArcadeState extends State<Arcade> {
                         value: 'style',
                         checked: custom,
                         child: const Text('Neon kit'),
+                      ),
+                      CheckedPopupMenuItem(
+                        value: 'crystal',
+                        checked: crystal,
+                        child: const Text('Crystal kit'),
                       ),
                       CheckedPopupMenuItem(
                         value: 'motion',
@@ -101,9 +111,10 @@ class _ArcadeState extends State<Arcade> {
           ),
           Expanded(
             child: Quest(
-              key: ValueKey((game, round, custom, still)),
+              key: ValueKey((game, round, custom, still, crystal)),
               game: game,
               custom: custom,
+              crystal: crystal,
               still: still,
               replay: () => setState(() => round++),
             ),
@@ -164,11 +175,12 @@ class Quest extends StatefulWidget {
     super.key,
     required this.game,
     required this.custom,
+    this.crystal = false,
     required this.still,
     required this.replay,
   });
   final int game;
-  final bool custom, still;
+  final bool custom, still, crystal;
   final VoidCallback replay;
   @override
   State<Quest> createState() => _QuestState();
@@ -189,6 +201,7 @@ class _QuestState extends State<Quest> with SingleTickerProviderStateMixin {
   late final controller = GameTutorialController(
     callbacks: GameTutorialCallbacks(onTutorialSkipped: () => setState(() {})),
     config: GameTutorialConfig(
+      graphics: widget.crystal ? crystalKit : const GameTutorialGraphics(),
       enableBackButton: false,
       reduceMotion: widget.still,
       backgroundOpacity: .48,
@@ -250,6 +263,7 @@ class _QuestState extends State<Quest> with SingleTickerProviderStateMixin {
       gesture: gesture,
       interaction: GameTutorialInteraction.guided,
       followTarget: game == 3 && !widget.still,
+      graphics: widget.crystal && id == 'move' ? crystalMove : null,
       theme: widget.custom && id == 'move'
           ? const GameTutorialTheme(
               tooltipColor: Color(0xff281453),
@@ -447,7 +461,11 @@ class _QuestState extends State<Quest> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) => GameTutorialHost(
     controller: controller,
-    theme: widget.custom ? GameTutorialTheme.neon : GameTutorialTheme.classic,
+    theme: widget.crystal
+        ? crystalTheme
+        : widget.custom
+        ? GameTutorialTheme.neon
+        : GameTutorialTheme.classic,
     child: LayoutBuilder(
       builder: (context, size) {
         board = size.biggest;

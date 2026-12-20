@@ -8,7 +8,7 @@ import 'package:example/main.dart';
 import 'quests.dart';
 
 void main() {
-  testWidgets('capture', (t) async {
+  Future<void> prepare(WidgetTester t) async {
     await t.binding.setSurfaceSize(const Size(390, 780));
     await t.runAsync(() async {
       final font = FontLoader('Roboto');
@@ -25,7 +25,11 @@ void main() {
         ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
       await icons.load();
     });
-    const key = ValueKey('demo');
+  }
+
+  const key = ValueKey('demo');
+  testWidgets('capture', (t) async {
+    await prepare(t);
     await t.pumpWidget(
       const RepaintBoundary(key: key, child: GameTutorialExample()),
     );
@@ -46,5 +50,28 @@ void main() {
         matchesGoldenFile('../../doc/images/quest$i.png'),
       );
     }
+  });
+
+  testWidgets('crystal graphics', (t) async {
+    await prepare(t);
+    await t.pumpWidget(
+      const RepaintBoundary(key: key, child: GameTutorialExample()),
+    );
+    await layout(t);
+    await t.tap(find.byTooltip('Customize'));
+    await layout(t);
+    await t.tapAt(t.getCenter(find.text('Crystal kit')));
+    await layout(t);
+    await layout(t);
+    await t.tapAt(const Offset(74, 315));
+    await layout(t);
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await t.pump(const Duration(milliseconds: 300));
+    await expectLater(
+      find.byKey(key),
+      matchesGoldenFile('../../doc/images/crystal-kit.png'),
+    );
   });
 }

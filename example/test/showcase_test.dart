@@ -36,4 +36,42 @@ void main() {
     await layout(t);
     expect(find.text('Select a bottle'), findsNothing);
   });
+
+  testWidgets(
+    'Crystal kit shows app artwork, accepts the real move and dismisses its reward',
+    (t) async {
+      await t.pumpWidget(const GameTutorialExample());
+      await layout(t);
+      await t.tap(find.byTooltip('Customize'));
+      await layout(t);
+      await t.tapAt(t.getCenter(find.text('Crystal kit')));
+      await layout(t);
+      await layout(t);
+      final hand = find.byType(GameTutorialGesturePointer);
+      String asset() =>
+          (t
+                      .widget<Image>(
+                        find.descendant(of: hand, matching: find.byType(Image)),
+                      )
+                      .image
+                  as AssetImage)
+              .assetName;
+      expect(asset(), 'assets/star-swirl.png');
+      final origin = t.getTopLeft(find.byType(GameTutorialHost));
+      await t.tapAt(
+        origin + t.widget<GameTutorialGesturePointer>(hand).targetBounds.center,
+      );
+      await layout(t);
+      expect(asset(), 'assets/crystal-shine.png');
+      final pointer = t.widget<GameTutorialGesturePointer>(hand);
+      final start = pointer.targetBounds.center;
+      await t.dragFrom(origin + start, pointer.destination! - start);
+      await layout(t);
+      expect(find.text('Crystal earned!'), findsOneWidget);
+      await t.tap(find.text('Collect'));
+      await layout(t);
+      expect(find.text('Crystal earned!'), findsNothing);
+      expect(find.text('Solved! Play again'), findsOneWidget);
+    },
+  );
 }

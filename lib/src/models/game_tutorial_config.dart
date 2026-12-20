@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import 'game_tutorial_graphics.dart';
+
 /// Which pointer downs can reach the game. Controls remain active.
 enum GameTutorialInputPolicy {
   blockAll,
@@ -41,6 +43,8 @@ class GameTutorialLabels {
 
 /// Defaults shared across the controller. Step options take precedence.
 class GameTutorialConfig {
+  /// Visual overrides for this config.
+  final GameTutorialGraphics graphics;
   final bool reduceMotion;
 
   /// Asynchronous guard used by the built-in Skip button.
@@ -56,6 +60,7 @@ class GameTutorialConfig {
   transitionBuilder;
 
   const GameTutorialConfig({
+    this.graphics = const GameTutorialGraphics(),
     this.reduceMotion = false,
     this.confirmSkip,
     this.backgroundGradient,

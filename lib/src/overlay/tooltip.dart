@@ -5,13 +5,15 @@ import 'package:flutter/services.dart';
 
 import '../controller/game_tutorial_controller.dart';
 import '../models/game_tutorial_config.dart';
+import '../models/game_tutorial_graphics.dart';
 import '../models/game_tutorial_step.dart';
 import '../theme/game_tutorial_theme.dart';
 
 typedef _Position = GameTutorialTooltipPosition;
 
 class TooltipLayout extends SingleChildLayoutDelegate {
-  TooltipLayout(this.target, this.padding, this.step);
+  TooltipLayout(this.target, this.padding, this.step, this.maxWidth);
+  final double maxWidth;
   final Rect target;
   final EdgeInsets padding;
   final GameTutorialStep step;
@@ -44,7 +46,7 @@ class TooltipLayout extends SingleChildLayoutDelegate {
       _Position.left: Rect.fromLTRB(r.left, r.top, target.left - 14, r.bottom),
     };
     double score(Rect a) =>
-        math.min(a.width, 380.0) * math.min(a.height, 260.0);
+        math.min(a.width, maxWidth) * math.min(a.height, 260.0);
     Rect? best;
     for (final entry in areas.entries) {
       final a = entry.value.intersect(r);
@@ -58,7 +60,7 @@ class TooltipLayout extends SingleChildLayoutDelegate {
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
     final a = _area(constraints.biggest);
-    return BoxConstraints.tightFor(width: math.min(a.width, 380))
+    return BoxConstraints.tightFor(width: math.min(a.width, maxWidth))
         .copyWith(maxHeight: a.height);
   }
 
@@ -76,7 +78,24 @@ class TooltipLayout extends SingleChildLayoutDelegate {
 
   @override
   bool shouldRelayout(TooltipLayout old) =>
-      target != old.target || padding != old.padding || step != old.step;
+      maxWidth != old.maxWidth ||
+      target != old.target ||
+      padding != old.padding ||
+      step != old.step;
+}
+
+Widget _control(
+  BuildContext context,
+  GameTutorialGraphics graphics,
+  GameTutorialTheme theme,
+  GameTutorialButton role,
+  String label,
+  VoidCallback action, {
+  bool primary = false,
+}) {
+  final child = _Button(theme, label, action, primary: primary);
+  return graphics.buttonBuilder?.call(context, role, label, action, child) ??
+      child;
 }
 
 class TutorialTooltip extends StatelessWidget {
@@ -106,7 +125,54 @@ class TutorialTooltip extends StatelessWidget {
     }
     final manual =
         s.showNext ?? s.interaction == GameTutorialInteraction.demonstration;
-    return Semantics(
+    final graphics = c.graphics;
+    Widget buildProgress() {
+      final child = Row(
+        children: [
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: SizedBox(
+                height: 6,
+                child: ColoredBox(
+                  color: color.withValues(alpha: .16),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: FractionallySizedBox(
+                      heightFactor: 1,
+                      widthFactor: c.progress.value,
+                      child: ColoredBox(color: theme.primaryColor),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 110),
+            child: Text(
+              progress,
+              style: TextStyle(
+                color: color,
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+              ),
+            ),
+          ),
+        ],
+      );
+      return graphics.progressBuilder?.call(
+            context,
+            c.currentIndex + 1,
+            c.stepCount,
+            progress,
+            child,
+          ) ??
+          child;
+    }
+
+    final card = Semantics(
       container: true,
       liveRegion: true,
       child: _Card(
@@ -118,41 +184,7 @@ class TutorialTooltip extends StatelessWidget {
             if (s.showProgress ?? config.enableProgressIndicator)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(6),
-                        child: SizedBox(
-                          height: 6,
-                          child: ColoredBox(
-                            color: color.withValues(alpha: .16),
-                            child: Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: FractionallySizedBox(
-                                heightFactor: 1,
-                                widthFactor: c.progress.value,
-                                child: ColoredBox(color: theme.primaryColor),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 110),
-                      child: Text(
-                        progress,
-                        style: TextStyle(
-                          color: color,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                child: buildProgress(),
               ),
             if (s.icon != null) s.icon!,
             Text(
@@ -189,20 +221,39 @@ class TutorialTooltip extends StatelessWidget {
                 runSpacing: 4,
                 children: [
                   if (s.showSkip ?? config.enableSkipButton)
-                    _Button(theme, labels.skip, () async {
-                      final revision = c.revision;
-                      if ((await config.confirmSkip?.call() ?? true) &&
-                          context.mounted &&
-                          revision == c.revision) {
-                        c.skip();
-                      }
-                    }),
+                    _control(
+                      context,
+                      graphics,
+                      theme,
+                      GameTutorialButton.skip,
+                      labels.skip,
+                      () async {
+                        final revision = c.revision;
+                        if ((await config.confirmSkip?.call() ?? true) &&
+                            context.mounted &&
+                            revision == c.revision) {
+                          c.skip();
+                        }
+                      },
+                    ),
                   if ((s.showBack ?? config.enableBackButton) && c.hasPrevious)
-                    _Button(theme, labels.back, c.previous),
+                    _control(
+                      context,
+                      graphics,
+                      theme,
+                      GameTutorialButton.back,
+                      labels.back,
+                      c.previous,
+                    ),
                   if (s.customAction != null) s.customAction!,
                   if (manual)
-                    _Button(
+                    _control(
+                      context,
+                      graphics,
                       theme,
+                      c.currentIndex == c.stepCount - 1
+                          ? GameTutorialButton.finish
+                          : GameTutorialButton.next,
                       c.currentIndex == c.stepCount - 1
                           ? labels.finish
                           : labels.next,
@@ -216,6 +267,7 @@ class TutorialTooltip extends StatelessWidget {
         ),
       ),
     );
+    return graphics.tooltipBuilder?.call(context, card) ?? card;
   }
 }
 
@@ -311,7 +363,8 @@ class CompletionPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final config = controller.config;
-    return ColoredBox(
+    final graphics = controller.graphics;
+    final child = ColoredBox(
       color: const Color(0xaa000000),
       child: SafeArea(
         child: Center(
@@ -321,17 +374,21 @@ class CompletionPanel extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    config.completionTitle!,
-                    style: TextStyle(
-                      color: theme.tooltipTextColor,
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
+                  if (config.completionTitle != null)
+                    Text(
+                      config.completionTitle!,
+                      style: TextStyle(
+                        color: theme.tooltipTextColor,
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
                   const SizedBox(height: 16),
-                  _Button(
+                  _control(
+                    context,
+                    graphics,
                     theme,
+                    GameTutorialButton.close,
                     config.labels.close,
                     controller.closeCompletion,
                     primary: true,
@@ -342,6 +399,15 @@ class CompletionPanel extends StatelessWidget {
           ),
         ),
       ),
+    );
+    final builder = graphics.completionBuilder;
+    if (builder == null) return child;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const AbsorbPointer(child: SizedBox.expand()),
+        builder(context, controller.closeCompletion, child),
+      ],
     );
   }
 }
