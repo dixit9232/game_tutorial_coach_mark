@@ -1,6 +1,6 @@
 # Implementation report · 0.1.0
 
-This report describes pre-publication verification of version 0.1.0. The library and example target Android, iOS, web, macOS, Windows and Linux.
+Version [0.1.0](https://pub.dev/packages/game_tutorial_coach_mark/versions/0.1.0) is published. [Source tag](https://github.com/dixit9232/game_tutorial_coach_mark/tree/v0.1.0) · [Release checks](https://github.com/dixit9232/game_tutorial_coach_mark/actions/runs/50620630146). The library and example target Android, iOS, web, macOS, Windows and Linux.
 
 ## What shipped
 
@@ -21,12 +21,13 @@ Flutter 3.50.1 stable, Dart 3.14.0, macOS arm64. Formatting was clean and flutte
 | iOS | Standalone simulator build and four-quest integration passed on iPhone 17 Pro simulator, iOS 26.4. The first linker failure did not recur on rebuild. No physical iOS run. |
 | Web | Chrome package and example tests passed. Flutter web build succeeded. |
 | macOS | Desktop integration passed twice. The runner reported a foregrounding warning. No manual window-focus qualification. |
-| Linux and Windows | Runners and CI jobs configured. Native builds and interaction tests remain unverified on these systems. |
+| Linux | Native debug build and all four quests passed on the hosted Ubuntu runner with Xvfb. |
+| Windows | Native debug build and all four quests passed on the hosted Windows runner. |
 
-The integration tests use Flutter's test driver to deliver gestures to the running app. No physical hand-input study, screen-reader certification, sustained performance benchmark or measured memory profile was conducted. The minimum SDK and hosted GitHub Actions jobs have not run here.
+The integration tests use Flutter's test driver to deliver gestures to the running app. No physical hand-input study, screen-reader certification, sustained performance benchmark or measured memory profile was conducted. All five release jobs passed. Hosted Flutter 3.50.0 and stable checks both passed analysis, package and example tests including Chrome, web builds and documentation validation. The native jobs also built the Android debug APK and iOS simulator app. GitHub emitted a non-blocking Node runtime deprecation warning for actions/checkout@v4.
 
 ## Publication and follow-up
 
-The exact name was absent from pub.dev's package index and search results, and its package API returned 404. This does not reserve the name. The owner authorized publishing under [dixit9232/game_tutorial_coach_mark](https://github.com/dixit9232/game_tutorial_coach_mark). The package metadata points to this public repository and issue tracker. The generated API reference passed link validation. Standalone Android debug, iOS simulator, macOS debug and web builds succeeded.
+The pub dry run had zero warnings. An isolated consumer installed 0.1.0 from pub.dev and passed all 19 package tests. All 165 files in the downloaded archive matched the tagged source byte for byte. The archive SHA-256 matched pub.dev's value of `6785a57c28797c581a5622b0104573188f43c4b7f7ae2544ec1b70236cbd5ad0`. The package metadata points to this public repository and issue tracker. The generated API reference passed link validation. Standalone Android debug, iOS simulator, macOS debug and web builds succeeded.
 
-Before a stable release, run the hosted matrix including Windows and Linux, and test real hardware with assistive technology and fast moving scenes. The library deliberately leaves audio playback, persistent storage and engine-specific projection to adapters. Flame integration is documented and has no runtime qualification. Progress counts declared steps, including conditional ones. Gesture observation tracks one pointer and cannot certify a legal move. Each example teaches one short action or sequence.
+Before a stable release, test real hardware with assistive technology and fast moving scenes. The library deliberately leaves audio playback, persistent storage and engine-specific projection to adapters. Flame integration is documented and has no runtime qualification. Progress counts declared steps, including conditional ones. Gesture observation tracks one pointer and cannot certify a legal move. Each example teaches one short action or sequence.

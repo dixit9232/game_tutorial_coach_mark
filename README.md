@@ -1,5 +1,7 @@
 # game_tutorial_coach_mark
 
+[Install on pub.dev](https://pub.dev/packages/game_tutorial_coach_mark) · [Integration guide](https://github.com/dixit9232/game_tutorial_coach_mark/blob/main/doc/guide.md) · [Flutter checks](https://github.com/dixit9232/game_tutorial_coach_mark/actions/workflows/flutter.yml)
+
 Teach a move on the real Flutter game board. Outline a bottle, show a drag between tiles, or follow an animated sprite. The game decides whether the move succeeded. The library uses only the Flutter SDK at runtime.
 
 <img src="https://raw.githubusercontent.com/dixit9232/game_tutorial_coach_mark/main/doc/images/quest0.png" width="215" alt="Bottle-shaped tutorial with an animated glove"> <img src="https://raw.githubusercontent.com/dixit9232/game_tutorial_coach_mark/main/doc/images/quest1.png" width="215" alt="Two highlighted tiles for a swap"> <img src="https://raw.githubusercontent.com/dixit9232/game_tutorial_coach_mark/main/doc/images/quest2.png" width="215" alt="Crown and destination ring"> <img src="https://raw.githubusercontent.com/dixit9232/game_tutorial_coach_mark/main/doc/images/quest3.png" width="215" alt="Moving star with a matching path">
@@ -8,13 +10,13 @@ The example uses icons by Lorc from Game-icons.net ([`example/ASSETS.md`](https:
 
 ## Installation
 
-Use Dart 3.14 and Flutter 3.50 or newer. For an app beside this checkout, add the following to pubspec.yaml and run `flutter pub get`. For the hosted package after publication, run `flutter pub add game_tutorial_coach_mark` instead.
+Use Dart 3.14 and Flutter 3.50 or newer. From your Flutter game directory, run
 
-```yaml
-dependencies:
-  game_tutorial_coach_mark:
-    path: ../game_tutorial_coach_mark
+```sh
+flutter pub add game_tutorial_coach_mark
 ```
+
+To try the example from a source checkout, run `flutter pub get` at the root and then `cd example && flutter run`.
 
 Six example runners target Android, iOS, web, Windows, macOS and Linux. See verification and remaining limitations ([`doc/report.md`](https://github.com/dixit9232/game_tutorial_coach_mark/blob/main/doc/report.md)) for the tested environments.
 
