@@ -1,0 +1,33 @@
+name: game_tutorial_coach_mark
+description: Interactive Flutter game tutorials with path-shaped spotlights, animated gestures, moving targets and game-controlled progression.
+version: 0.1.0
+homepage: https://github.com/dixit9232/game_tutorial_coach_mark#readme
+repository: https://github.com/dixit9232/game_tutorial_coach_mark
+issue_tracker: https://github.com/dixit9232/game_tutorial_coach_mark/issues
+topics: [flutter, games, tutorial, onboarding, coach-mark]
+platforms:
+  android:
+  ios:
+  web:
+  windows:
+  macos:
+  linux:
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+dependencies:
+  flutter:
+    sdk: flutter
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+screenshots:
+  - description: Water Sort with a bottle-shaped spotlight and animated hand
+    path: doc/images/quest0.png
+  - description: Gem Match showing a swap between two targets
+    path: doc/images/quest1.png
+  - description: Crown Drop with circular source and destination highlights
+    path: doc/images/quest2.png
+  - description: Star Catch tracking a moving CustomPainter path
+    path: doc/images/quest3.png
