@@ -3,6 +3,7 @@ library;
 
 export 'src/controller/game_tutorial_controller.dart';
 export 'src/models/game_tutorial_config.dart';
+export 'src/models/tutorial_debug_options.dart';
 export 'src/models/game_tutorial_gesture.dart';
 export 'src/models/game_tutorial_step.dart';
 export 'src/models/game_tutorial_graphics.dart';
