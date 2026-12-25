@@ -74,4 +74,42 @@ void main() {
       expect(find.text('Solved! Play again'), findsOneWidget);
     },
   );
+
+  testWidgets('debug toggle preserves current quest and real input', (t) async {
+    await t.pumpWidget(const GameTutorialExample());
+    await layout(t);
+    final host = find.byType(GameTutorialHost);
+    final controller = t.widget<GameTutorialHost>(host).controller;
+    final hand = find.byType(GameTutorialGesturePointer);
+    Offset origin() => t.getTopLeft(host);
+    GameTutorialGesturePointer pointer() => t.widget(hand);
+    await t.tap(find.byTooltip('Enable debug overlay'));
+    await layout(t);
+    expect(t.widget<GameTutorialHost>(host).debugMode, isTrue);
+    expect(t.widget<GameTutorialHost>(host).controller, same(controller));
+    expect(controller.currentStep.id, 'select');
+    await t.tapAt(origin() + pointer().targetBounds.center);
+    await layout(t);
+    expect(controller.currentStep.id, 'move');
+    await t.tap(find.byTooltip('Disable debug overlay'));
+    await layout(t);
+    expect(t.widget<GameTutorialHost>(host).debugMode, isFalse);
+    expect(t.widget<GameTutorialHost>(host).controller, same(controller));
+    expect(controller.currentStep.id, 'move');
+    await t.tap(find.byTooltip('Enable debug overlay'));
+    await layout(t);
+    final from = pointer().targetBounds.center;
+    final to = pointer().destination!;
+    await t.dragFrom(origin() + from, to - from);
+    await layout(t);
+    expect(find.text('Solved! Play again'), findsOneWidget);
+
+    await t.tap(find.byKey(const ValueKey('game3')));
+    await layout(t);
+    expect(t.widget<GameTutorialHost>(host).debugMode, isTrue);
+    final first = pointer().targetBounds.center;
+    await t.pump(const Duration(milliseconds: 600));
+    await t.pump();
+    expect(pointer().targetBounds.center, isNot(first));
+  });
 }
