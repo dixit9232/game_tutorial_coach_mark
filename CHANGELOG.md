@@ -1,3 +1,13 @@
+## 0.3.0
+
+* Add opt-in GameTutorialHost debug mode and immutable TutorialDebugOptions.
+* Visualize resolved custom and moving target paths, allowed and blocked
+  pointer-down regions, and built-in drag/swipe demonstration routes.
+* Show step execution details, resolved target coordinates and diagnostic
+  events without changing tutorial state or intercepting input.
+* Add an in-game debug toggle to the example arcade and document geometry,
+  hit-testing and developer workflow.
+
 ## 0.2.1
 
 * Add the Buy Me a Coffee link to the package support section.
