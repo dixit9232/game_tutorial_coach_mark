@@ -26,7 +26,7 @@ class Arcade extends StatefulWidget {
 
 class _ArcadeState extends State<Arcade> {
   int game = 0, round = 0;
-  bool custom = false, still = false, crystal = false;
+  bool custom = false, still = false, crystal = false, debug = false;
   static const names = ['Water Sort', 'Gem Match', 'Crown Drop', 'Star Catch'];
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -54,6 +54,16 @@ class _ArcadeState extends State<Arcade> {
                     tooltip: 'Start tutorial',
                     onPressed: () => setState(() => round++),
                     icon: const Icon(Icons.replay_rounded, color: mint),
+                  ),
+                  IconButton(
+                    tooltip: debug
+                        ? 'Disable debug overlay'
+                        : 'Enable debug overlay',
+                    onPressed: () => setState(() => debug = !debug),
+                    icon: Icon(
+                      debug ? Icons.bug_report : Icons.bug_report_outlined,
+                      color: debug ? mint : Colors.white70,
+                    ),
                   ),
                   PopupMenuButton<String>(
                     tooltip: 'Customize',
@@ -115,6 +125,7 @@ class _ArcadeState extends State<Arcade> {
               game: game,
               custom: custom,
               crystal: crystal,
+              debug: debug,
               still: still,
               replay: () => setState(() => round++),
             ),
@@ -176,11 +187,12 @@ class Quest extends StatefulWidget {
     required this.game,
     required this.custom,
     this.crystal = false,
+    this.debug = false,
     required this.still,
     required this.replay,
   });
   final int game;
-  final bool custom, still, crystal;
+  final bool custom, still, crystal, debug;
   final VoidCallback replay;
   @override
   State<Quest> createState() => _QuestState();
@@ -461,6 +473,7 @@ class _QuestState extends State<Quest> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) => GameTutorialHost(
     controller: controller,
+    debugMode: widget.debug,
     theme: widget.crystal
         ? crystalTheme
         : widget.custom
