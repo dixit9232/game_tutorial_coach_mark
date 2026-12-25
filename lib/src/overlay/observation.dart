@@ -31,8 +31,9 @@ class GestureObservation {
   void up(
     PointerUpEvent event,
     ResolvedTargetGeometry targets,
-    ResolvedTargetGeometry allowed,
-  ) {
+    ResolvedTargetGeometry allowed, {
+    void Function(String event)? onDebugEvent,
+  }) {
     final first = _down;
     if (first == null || event.pointer != first.pointer) return;
     move(event);
@@ -64,6 +65,7 @@ class GestureObservation {
       actual = GameTutorialGesture.drag(from: start, to: end);
     }
     if (actual == null || controller.revision != revision) return;
+    onDebugEvent?.call('Observed ${actual.type}');
     controller.callbacks.onGestureDetected?.call(actual);
     if (controller.revision != revision ||
         step.interaction != GameTutorialInteraction.waitForGesture ||
