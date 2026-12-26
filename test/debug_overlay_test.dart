@@ -102,6 +102,42 @@ void main() {
     expect(defaults.showTargetBounds, isTrue);
   });
 
+  testWidgets(
+    'observed events update only diagnostics and preserve game input',
+    (t) async {
+      var tooltipBuilds = 0, taps = 0;
+      final c = GameTutorialController(
+        config: const GameTutorialConfig(reduceMotion: true),
+        steps: [
+          GameTutorialStep(
+            id: 'play',
+            title: 'Play',
+            description: '',
+            interaction: GameTutorialInteraction.guided,
+            target: circle(a),
+            customTooltipBuilder: (_, _) {
+              tooltipBuilds++;
+              return const Text('Keep playing');
+            },
+          ),
+        ],
+      );
+      addTearDown(c.dispose);
+      await _mount(t, c, tap: () => taps++);
+      final initial = tooltipBuilds;
+      for (var i = 0; i < 30; i++) {
+        await t.tapAt(a);
+        expect(taps, i + 1);
+        await t.pump();
+        expect(find.text('Last event: Observed tap'), findsOneWidget);
+      }
+      await t.dragFrom(a, const Offset(70, 0));
+      await t.pump();
+      expect(find.text('Last event: Observed drag'), findsOneWidget);
+      expect(tooltipBuilds, initial);
+    },
+  );
+
   testWidgets('live debug toggle and options do not restart controller', (
     t,
   ) async {

@@ -1,67 +1,44 @@
-# Debug overlay architecture and release preparation
+# Debug overlay guide
 
-## Inspected baseline
+The debug overlay draws the geometry and input rules used by the active tutorial step. Enable it with `debugMode` on `GameTutorialHost` and configure it with `TutorialDebugOptions`.
 
-The public repository at commit `47f71bc` (published version 0.2.1) was
-inspected before development. The root package supports Flutter 3.50 and Dart
-3.14 and depends only on the Flutter SDK. The example is a separate project.
+## Options
 
-| Concern | Verified source and behavior |
+| Option | Behavior |
 | --- | --- |
-| Tutorial definitions | `lib/src/models/game_tutorial_step.dart` defines immutable GameTutorialStep values, optional input policy and allowed region, conditional inclusion and completion, branching, gesture and theme overrides. |
-| Controller and navigation | `lib/src/controller/game_tutorial_controller.dart` owns the declared steps, active/paused/finished state, revision and visited indices; callbacks and conditions precede navigation. |
-| Host and execution | `lib/src/overlay/game_tutorial_host.dart` subscribes to the controller. It keeps the game mounted and creates the active overlay scoped by controller and revision. The overlay updates geometry after layout and tracks moving targets at the configured sampling interval. |
-| Geometry | `lib/src/models/game_tutorial_target.dart` represents key, global rect/circle/rounded rect, dynamic rect, custom host-local path or a multiple-target group. `lib/src/targets/target_geometry.dart` resolves all paths into host-local logical pixels; missing or invalid geometry fails resolution and a missing group member invalidates the group. |
-| Spotlight and hit testing | `lib/src/overlay/spotlight_painter.dart` supplies GameTutorialSpotlightPainter and InputMask. The mask hit-tests against the same resolved allowed paths used by the active overlay. Pointer admission occurs at pointer down, not along each segment of a drag. |
-| Gesture demonstration | `lib/src/models/game_tutorial_gesture.dart` models tap, drag, swipe, hold and custom builders; `lib/src/animations/hand_pointer.dart` animates the built-in pointer using host-local endpoints. The built-in path for drag/swipe is straight, not curved. |
-| Real gesture observation | `lib/src/overlay/observation.dart` observes events passively and only completes waitForGesture steps when the existing conditions match. Guided steps depend on actual game acceptance. |
-| Configuration | `lib/src/models/game_tutorial_config.dart`, theme, graphics and public exports configure the existing tutorial surfaces. There is no separate target-padding API. |
-| Tutorial controls | `lib/src/overlay/tooltip.dart` lays out the controls in the safe area. Controls may intentionally receive events before the game input mask. |
-| Example and test entry points | `example/lib/main.dart` contains Water Sort (custom bottle shape), Gem Match (multi-target drag), Crown Drop (circular drag) and Star Catch (moving CustomPainter path). Package tests cover controller, gestures, interaction and graphics; example tests play the four quests. |
-| CI | `.github/workflows/flutter.yml` validates format, analysis, native/widget and Chrome tests, example builds, docs and cross-platform native smoke builds. No publishing job is present. |
+| `showTargetBounds` | Outlines the resolved target paths, including custom shapes and groups. |
+| `showTouchArea` | Fills the areas where the current input policy allows or blocks a new touch. |
+| `showGesturePath` | Draws the route of the visible built-in drag or swipe demonstration. |
+| `showStepInfo` | Shows the step ID, index, target count, interaction mode, status and latest event. |
+| `showCoordinates` | Lists the bounding box of each resolved path. |
+| `panelAlignment` | Sets the preferred panel position. |
 
-## Design and integration
+Colors and stroke width are configurable too.
 
-The debug API belongs on GameTutorialHost because it is a presentation and
-inspection concern, not a tutorial-controller state transition. Existing
-constructor calls remain valid. The host accepts an immutable
-TutorialDebugOptions and opts in with debugMode; when disabled the debug layer
-is not built. The arcade allows toggling this property without recreating its
-controller or game board.
+## Reading the overlay
 
-The overlay consumes the production resolver's actual target and allowed
-geometry rather than resolving the target again. The geometry renderer is
-separate from the production spotlight. Green outlines follow the paths
-themselves; technical X/Y/width/height labels report their axis-aligned host
-bounds. Blue/red colors distinguish admitted and blocked pointer-down
-regions, not a promise to validate every game gesture. The built-in animation
-and route diagnostics share endpoints; custom gesture builders do not
-publish their own trajectories.
+* **Coordinates** are host-local logical pixels, whichever coordinate space defined the target.
+* **Touch areas** apply when a pointer goes down. A drag that starts in a blue area can continue across a red one.
+* **Explicit input regions** can make the blue area differ from the green outline.
+* **Tutorial controls** take priority over the game, so a tooltip can receive a touch over a blue area.
+* **Step index** starts at zero and follows the declared step list. Branching can jump between numbers.
+* **Routes** appear for built-in drags and swipes. Taps, holds and custom gesture builders have no route. Reduced motion and a hidden pointer also hide it.
+* **Unresolved targets** are reported in the panel instead of being drawn at zero.
 
-The information panel is a developer diagnostic surface; it reflects the
-current controller step and execution state without advancing the tutorial.
-Its total and index describe the declared step list, so branches can jump
-indices. An unresolved target must be called out, never shown at zero as if
-successfully resolved. There is no invented target padding or projection from
-arbitrary game-world coordinates.
+The overlay appears while a tutorial is active and unpaused.
 
-Debug graphics ignore pointer input, focus and accessibility semantics.
-They introduce no independent animation controller or target tracker.
-Controls remain higher-priority UI; the developer can position the panel away
-from important game content.
+## Fixing common problems
 
-## Verification scope
+| What you see | What to do |
+| --- | --- |
+| The outline is offset | Check key placement, margins and the target's coordinate space. |
+| The outline is stale after scrolling | Call `refreshTargets()` after the layout changes. |
+| The outline trails a moving object | Enable `followTarget` for keyed or custom-path targets. Dynamic rectangles are tracked automatically. |
+| A Flame component is misplaced | Apply its camera and viewport transforms before converting to Flutter coordinates. |
+| The panel covers a full-screen board | Turn off `showStepInfo` and `showCoordinates` to inspect the geometry alone. |
 
-The implementation plan is to validate each independently configurable
-visualization, resolved and missing geometry, multiple/explicit regions,
-moving paths, resize, gesture endpoint parity, live toggling and unchanged
-actual game interaction. The existing tap, drag, swipe, long-press, branching,
-pause/resume, restart and custom-theme behavior remains in the regression
-suite. The example demonstrates static and moving targets and successful
-actual gameplay with the debug overlay active.
+## How it works
 
-Run the baseline package/example tests, analysis, formatting, browser tests,
-example web build, documentation validation and dry-run publish checks.
-Record actual results and platform limitations separately in the release
-handoff; this architecture note does not assert that any test has passed.
-No merge, deployment or publication is authorized for this preparation.
+The overlay uses the same resolved paths, input mask and gesture endpoints as the tutorial. It ignores pointer input, focus and accessibility semantics, and adds no animation controller or target tracker. When `debugMode` is off, the debug layer is not built.
+
+The layout measures the tooltip first, then places the panel in the free space around the targets, touch area and route. It favors `panelAlignment` and scales down in smaller hosts. Repeated identical events do not trigger updates, and event changes refresh the panel without rebuilding the game or tooltip.

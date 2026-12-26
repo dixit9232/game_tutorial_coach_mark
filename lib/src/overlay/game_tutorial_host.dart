@@ -113,7 +113,7 @@ class _OverlayState extends State<_Overlay> with TickerProviderStateMixin {
   Duration _last = Duration.zero;
   bool _scheduled = false, _missing = false, _ready = false, _reduced = false;
   var _geometry = ResolvedTargetGeometry(), _allowed = ResolvedTargetGeometry();
-  String? _debugLastEvent;
+  ValueNotifier<String?>? _debugLastEvent;
   @override
   void initState() {
     super.initState();
@@ -128,7 +128,9 @@ class _OverlayState extends State<_Overlay> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(_Overlay old) {
     super.didUpdateWidget(old);
-    if (old.debugMode != widget.debugMode) _debugLastEvent = null;
+    if (!widget.debugMode || !widget.debugOptions.showStepInfo) {
+      _debugLastEvent?.value = null;
+    }
     _schedule();
   }
 
@@ -181,9 +183,7 @@ class _OverlayState extends State<_Overlay> with TickerProviderStateMixin {
         (policy == GameTutorialInputPolicy.allowExplicitRegions &&
             allowed.isEmpty);
     setState(() {
-      if (widget.debugMode && (!_ready || missing != _missing)) {
-        _debugLastEvent = missing ? 'Target unavailable' : 'Geometry resolved';
-      }
+      if (missing != _missing) _debugLastEvent?.value = null;
       _ready = true;
       _geometry = shape;
       _allowed = allowed;
@@ -194,12 +194,13 @@ class _OverlayState extends State<_Overlay> with TickerProviderStateMixin {
 
   void _observeDebugEvent(String event) {
     if (mounted && c.revision == revision) {
-      setState(() => _debugLastEvent = event);
+      _debugLastEvent?.value = event;
     }
   }
 
   @override
   void dispose() {
+    _debugLastEvent?.dispose();
     _tracker.dispose();
     _pulse.dispose();
     _enter.dispose();
@@ -271,6 +272,26 @@ class _OverlayState extends State<_Overlay> with TickerProviderStateMixin {
                 ),
                 standard,
               );
+        final options = widget.debugOptions;
+        final debugPanel =
+            widget.debugMode &&
+            (options.showStepInfo || options.showCoordinates);
+        final motion =
+            widget.debugMode && options.showGesturePath && showsPointer
+            ? resolveDebugGestureMotion(gesture, pointerTarget, destination)
+            : null;
+        var debugBounds = _geometry.bounds;
+        if (debugPanel && options.showTouchArea && !_allowed.isEmpty) {
+          debugBounds = debugBounds.isEmpty
+              ? _allowed.bounds
+              : debugBounds.expandToInclude(_allowed.bounds);
+        }
+        if (debugPanel && motion != null) {
+          final path = Rect.fromPoints(motion.start, motion.end).inflate(6);
+          debugBounds = debugBounds.isEmpty
+              ? path
+              : debugBounds.expandToInclude(path);
+        }
         final panel = TutorialTooltip(
           controller: c,
           theme: theme,
@@ -322,46 +343,62 @@ class _OverlayState extends State<_Overlay> with TickerProviderStateMixin {
             if (widget.debugMode)
               TutorialDebugOverlay(
                 key: const ValueKey('gameTutorialDebugOverlay'),
-                controller: c,
-                options: widget.debugOptions,
+                options: options,
                 geometry: _geometry,
                 allowed: _allowed,
                 ready: _ready,
-                missing: _missing,
-                lastEvent:
-                    _debugLastEvent ??
-                    (!_ready
-                        ? 'Waiting for layout'
-                        : _missing
-                        ? 'Target unavailable'
-                        : 'Geometry resolved'),
-                motion: widget.debugOptions.showGesturePath && showsPointer
-                    ? resolveDebugGestureMotion(
-                        gesture,
-                        pointerTarget,
-                        destination,
-                      )
-                    : null,
+                motion: motion,
               ),
-            if (_ready)
-              CustomSingleChildLayout(
-                delegate: TooltipLayout(
-                  _geometry.bounds,
-                  padding,
-                  step,
-                  theme.tooltipMaxWidth,
-                ),
-                child: SingleChildScrollView(
-                  child: _reduced
-                      ? panel
-                      : config.transitionBuilder?.call(
-                              context,
-                              _enter,
-                              panel,
-                            ) ??
-                            transition(panel),
-                ),
+            CustomMultiChildLayout(
+              delegate: TooltipLayout(
+                _geometry.bounds,
+                padding,
+                step,
+                theme.tooltipMaxWidth,
+                panelAlignment: options.panelAlignment,
+                debugBounds: debugBounds,
               ),
+              children: [
+                if (debugPanel)
+                  LayoutId(
+                    id: TutorialSlot.diagnostics,
+                    child: ValueListenableBuilder<String?>(
+                      valueListenable: _debugLastEvent ??=
+                          ValueNotifier<String?>(null),
+                      builder: (context, event, _) => TutorialDebugPanel(
+                        key: const ValueKey('gameTutorialDebugPanel'),
+                        controller: c,
+                        options: options,
+                        geometry: _geometry,
+                        allowed: _allowed,
+                        ready: _ready,
+                        missing: _missing,
+                        lastEvent:
+                            event ??
+                            (!_ready
+                                ? 'Waiting for layout'
+                                : _missing
+                                ? 'Target unavailable'
+                                : 'Geometry resolved'),
+                      ),
+                    ),
+                  ),
+                if (_ready)
+                  LayoutId(
+                    id: TutorialSlot.tooltip,
+                    child: SingleChildScrollView(
+                      child: _reduced
+                          ? panel
+                          : config.transitionBuilder?.call(
+                                  context,
+                                  _enter,
+                                  panel,
+                                ) ??
+                                transition(panel),
+                    ),
+                  ),
+              ],
+            ),
           ],
         );
       },

@@ -19,4 +19,6 @@ dart doc
 dart pub publish --dry-run
 ```
 
+To compare the screenshot goldens, use Flutter 3.50.4 on macOS, set FLUTTER_ROOT to your Flutter SDK and run `flutter test test/render_preview.dart test/render_debug_preview.dart` from the example directory. Add `--update-goldens` only when deliberately refreshing the previews.
+
 Replace macos with a connected device ID as appropriate. Describe platforms actually tested in the pull request. Review golden changes visually before accepting them. Releases follow semantic versioning. Document deprecations and provide a migration path before removing public APIs. Publishing requires explicit owner approval.

@@ -11,61 +11,40 @@ import '../targets/target_geometry.dart';
 class TutorialDebugOverlay extends StatelessWidget {
   const TutorialDebugOverlay({
     super.key,
-    required this.controller,
     required this.options,
     required this.geometry,
     required this.allowed,
     required this.ready,
-    required this.missing,
-    required this.lastEvent,
     this.motion,
   });
 
-  final GameTutorialController controller;
   final TutorialDebugOptions options;
   final ResolvedTargetGeometry geometry, allowed;
-  final bool ready, missing;
-  final String lastEvent;
+  final bool ready;
   final GestureMotion? motion;
 
   @override
-  Widget build(BuildContext context) => ExcludeFocus(
-    child: ExcludeSemantics(
-      child: IgnorePointer(
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (ready &&
-                (options.showTargetBounds ||
-                    options.showTouchArea ||
-                    options.showGesturePath))
-              RepaintBoundary(
-                child: CustomPaint(
-                  key: const ValueKey('gameTutorialDebugGeometry'),
-                  painter: TutorialDebugPainter(
-                    geometry: geometry,
-                    allowed: allowed,
-                    motion: motion,
-                    options: options,
-                  ),
-                ),
-              ),
-            if (options.showStepInfo || options.showCoordinates)
-              _DebugPanel(
-                key: const ValueKey('gameTutorialDebugPanel'),
-                controller: controller,
-                options: options,
-                geometry: geometry,
-                allowed: allowed,
-                ready: ready,
-                missing: missing,
-                lastEvent: lastEvent,
-              ),
-          ],
+  Widget build(BuildContext context) {
+    if (!ready ||
+        !(options.showTargetBounds ||
+            options.showTouchArea ||
+            options.showGesturePath)) {
+      return const SizedBox.shrink();
+    }
+    return IgnorePointer(
+      child: RepaintBoundary(
+        child: CustomPaint(
+          key: const ValueKey('gameTutorialDebugGeometry'),
+          painter: TutorialDebugPainter(
+            geometry: geometry,
+            allowed: allowed,
+            motion: motion,
+            options: options,
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Exposes the same geometry objects to the diagnostics painter, not samples.
@@ -169,8 +148,8 @@ class TutorialDebugPainter extends CustomPainter {
       oldDelegate.options != options;
 }
 
-class _DebugPanel extends StatelessWidget {
-  const _DebugPanel({
+class TutorialDebugPanel extends StatelessWidget {
+  const TutorialDebugPanel({
     super.key,
     required this.controller,
     required this.options,
@@ -228,73 +207,70 @@ class _DebugPanel extends StatelessWidget {
       if (options.showStepInfo && options.showTouchArea)
         'Allowed regions: ${allowed.paths.length}',
     ];
-    return SafeArea(
-      minimum: const EdgeInsets.all(6),
-      child: Align(
-        alignment: options.panelAlignment,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final width = math.min(312.0, constraints.maxWidth);
-            if (width <= 0 || constraints.maxHeight <= 0) {
-              return const SizedBox.shrink();
-            }
-            return FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: options.panelAlignment,
-              child: SizedBox(
-                width: width,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: const Color(0xdc101820),
-                    border: Border.all(color: const Color(0x99ffffff)),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(6),
-                    child: DefaultTextStyle(
-                      style: const TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 10,
-                        height: 1.25,
-                        color: Color(0xffffffff),
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('TUTORIAL DEBUG'),
-                          if (options.showStepInfo && options.showTouchArea)
-                            Wrap(
-                              spacing: 8,
-                              children: [
-                                Text(
-                                  'Allowed down',
-                                  style: TextStyle(
-                                    color: options.touchAreaColor,
+    return ExcludeFocus(
+      child: ExcludeSemantics(
+        child: IgnorePointer(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth.clamp(232.0, 312.0);
+              return FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: options.panelAlignment,
+                child: SizedBox(
+                  width: width,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: const Color(0xdc101820),
+                      border: Border.all(color: const Color(0x99ffffff)),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: DefaultTextStyle(
+                        style: const TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 10,
+                          height: 1.25,
+                          color: Color(0xffffffff),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('TUTORIAL DEBUG'),
+                            if (options.showStepInfo && options.showTouchArea)
+                              Wrap(
+                                spacing: 8,
+                                children: [
+                                  Text(
+                                    'Allowed down',
+                                    style: TextStyle(
+                                      color: options.touchAreaColor,
+                                    ),
                                   ),
-                                ),
-                                Text(
-                                  'Blocked down',
-                                  style: TextStyle(
-                                    color: options.blockedAreaColor,
+                                  Text(
+                                    'Blocked down',
+                                    style: TextStyle(
+                                      color: options.blockedAreaColor,
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          for (final line in lines)
-                            Text(
-                              line,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                        ],
+                                ],
+                              ),
+                            for (final line in lines)
+                              Text(
+                                line,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );

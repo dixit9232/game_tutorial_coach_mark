@@ -42,6 +42,7 @@ class TutorialDebugOptions {
   /// Width in logical pixels of the target, allowed-region and route strokes.
   final double strokeWidth;
 
-  /// Position of the passive diagnostics panel within the host's safe area.
+  /// Preferred position in the host's safe area. The panel can move or shrink
+  /// to avoid the tooltip, targets and gesture route when space permits.
   final Alignment panelAlignment;
 }

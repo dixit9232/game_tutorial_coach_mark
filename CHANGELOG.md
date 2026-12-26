@@ -1,12 +1,11 @@
 ## 0.3.0
 
-* Add opt-in GameTutorialHost debug mode and immutable TutorialDebugOptions.
-* Visualize resolved custom and moving target paths, allowed and blocked
-  pointer-down regions, and built-in drag/swipe demonstration routes.
-* Show step execution details, resolved target coordinates and diagnostic
-  events without changing tutorial state or intercepting input.
-* Add an in-game debug toggle to the example arcade and document geometry,
-  hit-testing and developer workflow.
+* Add an opt-in debug overlay with `debugMode` and `TutorialDebugOptions` on `GameTutorialHost`.
+* Show target outlines, allowed and blocked touch areas, drag and swipe routes, step details and target coordinates. Each layer can be switched independently.
+* Place the debug panel around the tooltip and targets, with scaling for small screens.
+* Add a debug toggle and labeled accessibility actions to the example arcade.
+* Match Gem Match input to the painted tile in the example.
+* Expand the README and add debug overlay and platform support guides.
 
 ## 0.2.1
 

@@ -11,8 +11,21 @@ import '../theme/game_tutorial_theme.dart';
 
 typedef _Position = GameTutorialTooltipPosition;
 
-class TooltipLayout extends SingleChildLayoutDelegate {
-  TooltipLayout(this.target, this.padding, this.step, this.maxWidth);
+enum TutorialSlot { tooltip, diagnostics }
+
+/// Measure the tooltip first so diagnostics never move the controls.
+class TooltipLayout extends MultiChildLayoutDelegate {
+  TooltipLayout(
+    this.target,
+    this.padding,
+    this.step,
+    this.maxWidth, {
+    this.panelAlignment = Alignment.topRight,
+    this.debugBounds = Rect.zero,
+  });
+
+  final Alignment panelAlignment;
+  final Rect debugBounds;
   final double maxWidth;
   final Rect target;
   final EdgeInsets padding;
@@ -57,27 +70,92 @@ class TooltipLayout extends SingleChildLayoutDelegate {
     return best ?? r;
   }
 
-  @override
-  BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
-    final a = _area(constraints.biggest);
-    return BoxConstraints.tightFor(width: math.min(a.width, maxWidth))
-        .copyWith(maxHeight: a.height);
-  }
-
-  @override
-  Offset getPositionForChild(Size size, Size childSize) {
+  Rect _layoutTooltip(Size size) {
     final a = _area(size);
+    final childSize = layoutChild(
+      TutorialSlot.tooltip,
+      BoxConstraints.tightFor(width: math.min(a.width, maxWidth))
+          .copyWith(maxHeight: a.height),
+    );
     final preferred =
         step.positionBuilder?.call(size, childSize, target) ??
         a.center - childSize.center(Offset.zero);
-    return Offset(
+    final offset = Offset(
       preferred.dx.clamp(a.left, math.max(a.left, a.right - childSize.width)),
       preferred.dy.clamp(a.top, math.max(a.top, a.bottom - childSize.height)),
+    );
+    positionChild(TutorialSlot.tooltip, offset);
+    return offset & childSize;
+  }
+
+  @override
+  void performLayout(Size size) {
+    final tooltip = hasChild(TutorialSlot.tooltip)
+        ? _layoutTooltip(size)
+        : Rect.zero;
+    if (!hasChild(TutorialSlot.diagnostics)) return;
+
+    final safe = padding.deflateRect(Offset.zero & size);
+    final area = safe.shortestSide > 12 ? safe.deflate(6) : Offset.zero & size;
+    final slot = _panelSlot(area, tooltip);
+    final panel = layoutChild(
+      TutorialSlot.diagnostics,
+      BoxConstraints.loose(slot.size),
+    );
+    positionChild(
+      TutorialSlot.diagnostics,
+      panelAlignment.inscribe(panel, slot).topLeft,
+    );
+  }
+
+  // Keep full-width and full-height strips. With two obstacles there are
+  // at most sixteen candidates, independent of the number of targets.
+  Rect _panelSlot(Rect area, Rect tooltip) {
+    var slots = [area];
+    for (final obstacle in [tooltip, debugBounds]) {
+      if (obstacle.isEmpty) continue;
+      final blocked = obstacle.inflate(6);
+      final next = <Rect>[];
+      for (final r in slots) {
+        if (!r.overlaps(blocked)) {
+          next.add(r);
+          continue;
+        }
+        if (r.left < blocked.left) {
+          next.add(Rect.fromLTRB(r.left, r.top, blocked.left, r.bottom));
+        }
+        if (r.right > blocked.right) {
+          next.add(Rect.fromLTRB(blocked.right, r.top, r.right, r.bottom));
+        }
+        if (r.top < blocked.top) {
+          next.add(Rect.fromLTRB(r.left, r.top, r.right, blocked.top));
+        }
+        if (r.bottom > blocked.bottom) {
+          next.add(Rect.fromLTRB(r.left, blocked.bottom, r.right, r.bottom));
+        }
+      }
+      // A full-board target can leave no free space. Keep the tooltip clear.
+      if (next.isNotEmpty) slots = next;
+    }
+
+    final anchor = panelAlignment.withinRect(area);
+    // Favor a readable panel, then the requested corner among equal fits.
+    double fit(Rect r) =>
+        math.min(1.0, math.min(r.width / 232, r.height / 180));
+    double distance(Rect r) =>
+        (panelAlignment.withinRect(r) - anchor).distanceSquared;
+    return slots.reduce(
+      (a, b) =>
+          fit(b) > fit(a) || (fit(a) == fit(b) && distance(b) < distance(a))
+          ? b
+          : a,
     );
   }
 
   @override
   bool shouldRelayout(TooltipLayout old) =>
+      panelAlignment != old.panelAlignment ||
+      debugBounds != old.debugBounds ||
       maxWidth != old.maxWidth ||
       target != old.target ||
       padding != old.padding ||
