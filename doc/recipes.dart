@@ -91,3 +91,19 @@ GameTutorialTarget engineTarget(
         ..addPolygon(points.map((p) => box.localToGlobal(p)).toList(), true))
       .getBounds();
 });
+
+/// Optional developer-only visualization without changing tutorial state.
+Widget debugTutorialBoard(GameTutorialController controller, Widget board) =>
+    GameTutorialHost(
+      controller: controller,
+      debugMode: true,
+      debugOptions: const TutorialDebugOptions(
+        showTargetBounds: true,
+        showTouchArea: true,
+        showGesturePath: true,
+        showStepInfo: true,
+        showCoordinates: true,
+        panelAlignment: Alignment.topRight,
+      ),
+      child: board,
+    );

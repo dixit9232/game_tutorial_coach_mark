@@ -26,7 +26,7 @@ class Arcade extends StatefulWidget {
 
 class _ArcadeState extends State<Arcade> {
   int game = 0, round = 0;
-  bool custom = false, still = false, crystal = false;
+  bool custom = false, still = false, crystal = false, debug = false;
   static const names = ['Water Sort', 'Gem Match', 'Crown Drop', 'Star Catch'];
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -54,6 +54,16 @@ class _ArcadeState extends State<Arcade> {
                     tooltip: 'Start tutorial',
                     onPressed: () => setState(() => round++),
                     icon: const Icon(Icons.replay_rounded, color: mint),
+                  ),
+                  IconButton(
+                    tooltip: debug
+                        ? 'Disable debug overlay'
+                        : 'Enable debug overlay',
+                    onPressed: () => setState(() => debug = !debug),
+                    icon: Icon(
+                      debug ? Icons.bug_report : Icons.bug_report_outlined,
+                      color: debug ? mint : Colors.white70,
+                    ),
                   ),
                   PopupMenuButton<String>(
                     tooltip: 'Customize',
@@ -115,6 +125,7 @@ class _ArcadeState extends State<Arcade> {
               game: game,
               custom: custom,
               crystal: crystal,
+              debug: debug,
               still: still,
               replay: () => setState(() => round++),
             ),
@@ -176,11 +187,12 @@ class Quest extends StatefulWidget {
     required this.game,
     required this.custom,
     this.crystal = false,
+    this.debug = false,
     required this.still,
     required this.replay,
   });
   final int game;
-  final bool custom, still, crystal;
+  final bool custom, still, crystal, debug;
   final VoidCallback replay;
   @override
   State<Quest> createState() => _QuestState();
@@ -234,21 +246,17 @@ class _QuestState extends State<Quest> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
+  static const _tileRadius = BorderRadius.all(Radius.circular(14));
+
+  Path _itemShape(Size size) => switch (game) {
+    0 => bottle(size),
+    1 => Path()..addRRect(_tileRadius.toRRect(Offset.zero & size)),
+    _ => Path()..addOval(Offset.zero & size),
+  };
+
   List<GameTutorialStep> steps() {
-    GameTutorialTarget item(int i) => GameTutorialTarget.fromKey(
-      keys[i],
-      shape: game == 2
-          ? (size) => Path()..addOval(Offset.zero & size)
-          : game == 0 && !widget.custom
-          ? bottle
-          : (size) => Path()
-              ..addRRect(
-                RRect.fromRectAndRadius(
-                  Offset.zero & size,
-                  const Radius.circular(16),
-                ),
-              ),
-    );
+    GameTutorialTarget item(int i) =>
+        GameTutorialTarget.fromKey(keys[i], shape: _itemShape);
     GameTutorialStep lesson(
       String id,
       String title,
@@ -330,15 +338,26 @@ class _QuestState extends State<Quest> with SingleTickerProviderStateMixin {
 
   bool hit(int i, Offset p) {
     final box = keys[i].currentContext!.findRenderObject()! as RenderBox;
-    final local = box.globalToLocal(p);
-    return game == 0
-        ? bottle(box.size).contains(local)
-        : game == 2
-        ? (local - box.size.center(Offset.zero)).distance <= box.size.width / 2
-        : (Offset.zero & box.size).contains(local);
+    return _itemShape(box.size).contains(box.globalToLocal(p));
   }
 
+  void selectSource() {
+    if (selected || won) return;
+    setState(() => selected = true);
+    controller.completeCurrentStep();
+  }
+
+  // Expose the current legal move as a single switch/screen-reader action.
+  // Physical input still goes through the game's shape and drop checks.
+  String get _moveLabel => switch (game) {
+    0 => selected ? 'Pour into the second bottle' : 'Select the first bottle',
+    1 => selected ? 'Swap with the crystal above' : 'Select the center crystal',
+    2 => 'Move the crown into the ring',
+    _ => 'Catch the golden star',
+  };
+
   void success() {
+    if (won) return;
     phase.stop();
     setState(() {
       won = true;
@@ -352,8 +371,7 @@ class _QuestState extends State<Quest> with SingleTickerProviderStateMixin {
     if (game == 3) {
       if (comet(board, phase.value).contains(d.localPosition)) success();
     } else if (game < 2 && !selected && hit(source, d.globalPosition)) {
-      setState(() => selected = true);
-      controller.completeCurrentStep();
+      selectSource();
     }
   }
 
@@ -436,111 +454,135 @@ class _QuestState extends State<Quest> with SingleTickerProviderStateMixin {
   Widget tile(int i, double size) {
     final type = [1, won ? 1 : 0, 1, 3, won ? 0 : 1, 2, 2, 3, 0][i];
     final color = [pink, const Color(0xff41c4ff), gold, mint][type];
-    return Container(
-      key: keys[i],
-      width: size,
-      height: size,
-      margin: const EdgeInsets.all(3),
-      padding: EdgeInsets.all(size * .14),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [color, Color.lerp(color, Colors.black, .38)!],
+    return Padding(
+      padding: const EdgeInsets.all(3),
+      child: Container(
+        key: keys[i],
+        width: size,
+        height: size,
+        padding: EdgeInsets.all(size * .14),
+        decoration: BoxDecoration(
+          borderRadius: _tileRadius,
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [color, Color.lerp(color, Colors.black, .38)!],
+          ),
+          border: Border.all(
+            color: selected && i == 4 ? Colors.white : Colors.white30,
+            width: 2,
+          ),
         ),
-        border: Border.all(
-          color: selected && i == 4 ? Colors.white : Colors.white30,
-          width: 2,
-        ),
+        child: sprite(type, color: Colors.white),
       ),
-      child: sprite(type, color: Colors.white),
     );
   }
 
+  GameTutorialTheme get _theme {
+    if (widget.crystal) return crystalTheme;
+    if (widget.custom) return GameTutorialTheme.neon;
+    // Leave room for the full 48 px Skip control in short arcade windows.
+    if (board.height < 220) {
+      return const GameTutorialTheme(
+        tooltipPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        titleStyle: TextStyle(fontSize: 18),
+        bodyStyle: TextStyle(fontSize: 14, height: 1.2),
+      );
+    }
+    return GameTutorialTheme.classic;
+  }
+
   @override
-  Widget build(BuildContext context) => GameTutorialHost(
-    controller: controller,
-    theme: widget.crystal
-        ? crystalTheme
-        : widget.custom
-        ? GameTutorialTheme.neon
-        : GameTutorialTheme.classic,
-    child: LayoutBuilder(
-      builder: (context, size) {
-        board = size.biggest;
-        final unit = math.min(
-          102.0,
-          math.min(board.width / 4.45, board.height * .245),
-        );
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapUp: tap,
-          onPanDown: (d) {
-            if (!won &&
-                game < 3 &&
-                (selected || game == 2) &&
-                hit(source, d.globalPosition)) {
-              start = d.localPosition;
-            }
-          },
-          onPanUpdate: (d) {
-            if (start != null) setState(() => drag = d.localPosition);
-          },
-          onPanCancel: () {
-            start = null;
-            if (drag != null) setState(() => drag = null);
-          },
-          onPanEnd: drop,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              RepaintBoundary(
-                child: CustomPaint(painter: Sky(phase, game == 3)),
-              ),
-              if (game != 3)
-                Center(
-                  child: Transform.translate(
-                    offset: Offset(0, -board.height * .1),
-                    child: pieces(unit),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, size) {
+      board = size.biggest;
+      final unit = math.min(
+        102.0,
+        math.min(board.width / 4.45, board.height * .245),
+      );
+      return GameTutorialHost(
+        controller: controller,
+        debugMode: widget.debug,
+        theme: _theme,
+        child: Semantics(
+          container: true,
+          button: won ? null : true,
+          label: won ? null : _moveLabel,
+          onTap: won
+              ? null
+              : game < 2 && !selected
+              ? selectSource
+              : success,
+          child: GestureDetector(
+            excludeFromSemantics: true,
+            behavior: HitTestBehavior.opaque,
+            onTapUp: tap,
+            onPanDown: (d) {
+              if (!won &&
+                  game < 3 &&
+                  (selected || game == 2) &&
+                  hit(source, d.globalPosition)) {
+                start = d.localPosition;
+              }
+            },
+            onPanUpdate: (d) {
+              if (start != null) setState(() => drag = d.localPosition);
+            },
+            onPanCancel: () {
+              start = null;
+              if (drag != null) setState(() => drag = null);
+            },
+            onPanEnd: drop,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                RepaintBoundary(
+                  child: CustomPaint(painter: Sky(phase, game == 3)),
+                ),
+                if (game != 3)
+                  Center(
+                    child: Transform.translate(
+                      offset: Offset(0, -board.height * .1),
+                      child: pieces(unit),
+                    ),
                   ),
-                ),
-              if (drag != null)
-                Positioned(
-                  left: drag!.dx - 27,
-                  top: drag!.dy - 27,
-                  child: IgnorePointer(child: sprite(game, size: 54)),
-                ),
-              if (won || !controller.isActive)
-                Align(
-                  alignment: const Alignment(0, .83),
-                  child: won
-                      ? FilledButton.icon(
-                          onPressed: widget.replay,
-                          icon: const Icon(Icons.replay),
-                          label: const Text('Solved! Play again'),
-                        )
-                      : Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text(
-                            [
-                              'Sort the colors',
-                              'Match three crystals',
-                              'Move the crown',
-                              'Catch a falling star',
-                            ][game],
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: Colors.white70,
-                              fontWeight: FontWeight.bold,
+                if (drag != null)
+                  Positioned(
+                    left: drag!.dx - 27,
+                    top: drag!.dy - 27,
+                    child: IgnorePointer(child: sprite(game, size: 54)),
+                  ),
+                if (won || !controller.isActive)
+                  Align(
+                    alignment: const Alignment(0, .83),
+                    child: won
+                        ? FilledButton.icon(
+                            onPressed: widget.replay,
+                            icon: const Icon(Icons.replay),
+                            label: const Text('Solved! Play again'),
+                          )
+                        : Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Text(
+                              [
+                                'Sort the colors',
+                                'Match three crystals',
+                                'Move the crown',
+                                'Catch a falling star',
+                              ][game],
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
-                        ),
-                ),
-            ],
+                  ),
+              ],
+            ),
           ),
-        );
-      },
-    ),
+        ),
+      );
+    },
   );
 }

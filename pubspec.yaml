@@ -1,6 +1,6 @@
 name: game_tutorial_coach_mark
 description: Interactive Flutter game tutorials with path-shaped spotlights, animated gestures, moving targets and game-controlled progression.
-version: 0.2.1
+version: 0.3.0
 homepage: https://github.com/dixit9232/game_tutorial_coach_mark#readme
 repository: https://github.com/dixit9232/game_tutorial_coach_mark
 issue_tracker: https://github.com/dixit9232/game_tutorial_coach_mark/issues

@@ -12,6 +12,16 @@
 | :---: | :---: | :---: | :---: |
 | ![Bottle-shaped spotlight with a tap gesture](https://raw.githubusercontent.com/dixit9232/game_tutorial_coach_mark/main/doc/images/quest0.png) | ![Two highlighted tiles with a swap demonstration](https://raw.githubusercontent.com/dixit9232/game_tutorial_coach_mark/main/doc/images/quest1.png) | ![A crown and its circular drop zone](https://raw.githubusercontent.com/dixit9232/game_tutorial_coach_mark/main/doc/images/quest2.png) | ![A moving star with a matching outline](https://raw.githubusercontent.com/dixit9232/game_tutorial_coach_mark/main/doc/images/quest3.png) |
 
+## Features
+
+* **Exact spotlights** for widgets, circles, rounded rectangles, custom paths, groups and moving objects.
+* **Real gameplay input** through the spotlight, with four input policies to control what players can touch.
+* **Animated demonstrations** for tap, drag, swipe and long press, plus custom gestures.
+* **Game-controlled progress** with branching, conditional steps, pause, back, skip and restart.
+* **Your own style** using themes, custom pointers, tooltips, buttons and completion screens.
+* **Accessible controls** with keyboard navigation, semantics, scalable text and reduced motion.
+* **Live debug overlay** showing target shapes, touch areas, gesture routes and step details.
+
 ## Install
 
 Requires **Flutter 3.50+** and **Dart 3.14+**. The core library depends only on the Flutter SDK.
@@ -20,7 +30,7 @@ Requires **Flutter 3.50+** and **Dart 3.14+**. The core library depends only on 
 flutter pub add game_tutorial_coach_mark
 ```
 
-Supports Android, iOS, web, Windows, macOS and Linux. See the [platform test report](https://github.com/dixit9232/game_tutorial_coach_mark/blob/main/doc/report.md) for device, simulator and CI coverage.
+Supports **Android, iOS, web, Windows, macOS and Linux**. See [platform support](https://github.com/dixit9232/game_tutorial_coach_mark/blob/main/doc/report.md) for the test matrix.
 
 ## Quick start
 
@@ -166,7 +176,9 @@ final theme = GameTutorialTheme(
 
 Translate controls with `GameTutorialLabels`, provide still instructions with `reducedMotionDescription`, and connect audio through lifecycle callbacks. Implement `GameTutorialStorage` to save completion across launches, or use `InMemoryGameTutorialStorage` for a single session.
 
-**New in 0.2.0** · Use `GameTutorialGraphics` to replace spotlight artwork, pointer sprites, progress, buttons, tooltip cards and the completion screen independently. Set defaults on `GameTutorialConfig` and override individual builders on a `GameTutorialStep`. The original target geometry still controls which touches reach the game.
+### Custom graphics
+
+Use `GameTutorialGraphics` to replace spotlight artwork, pointer sprites, progress, buttons, tooltip cards and the completion screen independently. Set defaults on `GameTutorialConfig` and override individual builders on a `GameTutorialStep`. The original target geometry still controls which touches reach the game.
 
 ```dart
 final graphics = GameTutorialGraphics(
@@ -179,11 +191,49 @@ final graphics = GameTutorialGraphics(
 final config = GameTutorialConfig(graphics: graphics);
 ```
 
-Declare `assets/tutorial/crystal.png` in your app and pass `config` to your controller. The package archive includes a customization guide in `doc/custom-graphics.md` and a complete example in `example/lib/crystal_kit.dart`.
+Declare `assets/tutorial/crystal.png` in your app and pass `config` to your controller. See the [customization guide](https://github.com/dixit9232/game_tutorial_coach_mark/blob/main/doc/custom-graphics.md) and the complete [Crystal kit example](https://github.com/dixit9232/game_tutorial_coach_mark/blob/main/example/lib/crystal_kit.dart).
+
+## Debug overlay
+
+See exactly what your tutorial is targeting while you play. Turn on `debugMode` on your existing host. It is off by default and never changes input or tutorial progress.
+
+```dart
+import 'package:flutter/widgets.dart';
+import 'package:game_tutorial_coach_mark/game_tutorial_coach_mark.dart';
+
+Widget debugTutorialBoard(GameTutorialController controller, Widget board) =>
+    GameTutorialHost(
+      controller: controller,
+      debugMode: true,
+      debugOptions: const TutorialDebugOptions(
+        showTargetBounds: true,
+        showTouchArea: true,
+        showGesturePath: true,
+        showStepInfo: true,
+        showCoordinates: true,
+        panelAlignment: Alignment.topRight,
+      ),
+      child: board,
+    );
+```
+
+![Crown Drop with its target outlines, touch areas, drag route and step coordinates](https://raw.githubusercontent.com/dixit9232/game_tutorial_coach_mark/main/doc/images/debug-overlay.png)
+
+| Layer | What it shows |
+| --- | --- |
+| Green outline | The resolved shape of each target |
+| Blue and red areas | Where the game accepts or blocks a new touch |
+| Amber route | The start, end and direction of a built-in drag or swipe demonstration |
+| Step information | Step ID, position, interaction mode, status and latest event |
+| Coordinates | Target bounds in host-local logical pixels |
+
+Switch each layer and change its colors with `TutorialDebugOptions`. The panel moves around the tooltip and targets where space allows. To limit it to development builds, pass `debugMode: kDebugMode` from `package:flutter/foundation.dart`.
+
+Blue marks where a touch can start. Your game still decides whether the move is valid. See the [debug overlay guide](https://github.com/dixit9232/game_tutorial_coach_mark/blob/main/doc/debug-overlay.md) for details.
 
 ## Run the examples
 
-From the root of the [0.2.0 package archive](https://pub.dev/api/archives/game_tutorial_coach_mark-0.2.0.tar.gz), launch the four playable quests.
+From the package root (clone the repository or extract the pub.dev package archive), launch the four playable quests.
 
 ```sh
 flutter pub get

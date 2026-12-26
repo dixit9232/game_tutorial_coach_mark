@@ -4,7 +4,7 @@ Use version 0.2.0 or newer. Declare your assets in the game’s pubspec.yaml and
 
 ```yaml
 dependencies:
-  game_tutorial_coach_mark: ^0.2.0
+  game_tutorial_coach_mark: ^0.3.0
 
 flutter:
   assets:

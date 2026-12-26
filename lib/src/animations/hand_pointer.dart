@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../models/game_tutorial_graphics.dart';
 import '../models/game_tutorial_gesture.dart';
 import '../theme/game_tutorial_theme.dart';
+import 'gesture_motion.dart';
 
 /// A bounded demonstration layer. Coordinates are relative to its top left.
 class GameTutorialGesturePointer extends StatefulWidget {
@@ -71,18 +72,11 @@ class _PointerState extends State<GameTutorialGesturePointer>
   Widget build(BuildContext context) {
     final g = widget.gesture;
     final theme = widget.theme;
-    final start = g.from ?? widget.targetBounds.center;
-    final end = g.type == 'swipe'
-        ? start +
-              switch (g.direction!) {
-                GameTutorialDirection.right => const Offset(90, 0),
-                GameTutorialDirection.left => const Offset(-90, 0),
-                GameTutorialDirection.up => const Offset(0, -90),
-                GameTutorialDirection.down => const Offset(0, 90),
-              }
-        : g.type == 'drag'
-        ? g.to ?? widget.destination ?? start
-        : start;
+    final (:start, :end) = resolveGestureMotion(
+      g,
+      widget.targetBounds,
+      widget.destination,
+    );
     final size = theme.pointerSize;
     final graphics = widget.graphics;
     if (g.builder != null) {

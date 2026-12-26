@@ -1,3 +1,12 @@
+## 0.3.0
+
+* Add an opt-in debug overlay with `debugMode` and `TutorialDebugOptions` on `GameTutorialHost`.
+* Show target outlines, allowed and blocked touch areas, drag and swipe routes, step details and target coordinates. Each layer can be switched independently.
+* Place the debug panel around the tooltip and targets, with scaling for small screens.
+* Add a debug toggle and labeled accessibility actions to the example arcade.
+* Match Gem Match input to the painted tile in the example.
+* Expand the README and add debug overlay and platform support guides.
+
 ## 0.2.1
 
 * Add the Buy Me a Coffee link to the package support section.
